@@ -200,3 +200,7 @@ optimization. See the [development guide](docs/development.md) for validation an
 and [contribution ideas](docs/contributing-ideas.md) for research directions.
 
 Code license: MIT. Engine and model licenses remain separate.
+
+### RTX 5080 batch invariance experiment
+
+Can changing the number of prompt tokens processed together change a greedy answer? The [CUDA batch invariance study](experiments/rtx5080-batch-invariance/) includes the pinned llama.cpp draft, a reproducible 18-case kernel test, and a token-by-token inference benchmark.
