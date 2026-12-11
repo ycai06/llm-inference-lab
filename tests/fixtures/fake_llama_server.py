@@ -9,6 +9,7 @@ import sys
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from socketserver import TCPServer
 from typing import Any
 
 HELP = """TEST ONLY llama-server fixture
@@ -205,7 +206,14 @@ def main() -> int:
             except (BrokenPipeError, ConnectionResetError):
                 pass
 
-    server = ThreadingHTTPServer((host, int(value("--port"))), Handler)
+    class LoopbackServer(ThreadingHTTPServer):
+        def server_bind(self) -> None:
+            # The fixture is restricted to a numeric loopback address. HTTPServer's
+            # reverse DNS lookup can block before the readiness line is printed.
+            TCPServer.server_bind(self)
+            self.server_name, self.server_port = self.server_address[:2]
+
+    server = LoopbackServer((host, int(value("--port"))), Handler)
     server.daemon_threads = True
     print(
         f"TEST ONLY server is listening on http://127.0.0.1:{server.server_port}",

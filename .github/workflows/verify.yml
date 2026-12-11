@@ -9,10 +9,14 @@ jobs:
         os: [ubuntu-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 12
+    env:
+      MPLCONFIGDIR: ${{ github.workspace }}/.mplcache
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
         with:
           python-version: "3.14"
       - run: uv sync --locked
+      - name: Prepare the font cache before timed CLI tests
+        run: uv run --frozen python -c "import matplotlib.font_manager"
       - run: make check
