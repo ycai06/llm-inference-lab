@@ -11,6 +11,23 @@ and a negative microbatch tuning experiment. The managed-server backend adds act
 tokenization, streaming TTFT and request latency. Concurrent workloads, a FastAPI service and
 a React dashboard are on the roadmap.
 
+## Detect a latency regression without downloading weights
+
+Compare two [Linux CPU runs](configs/linux-cpu.yaml) of the same model and server. Each used six threads, one warmup and five measured requests with 128 input and 16 output tokens. Only the managed request path was exercised on Linux with real weights.
+
+```sh
+python3 scripts/compare_requests.py reports/linux-cpu-1.json reports/linux-cpu-2.json
+```
+
+| Median | Run 1 | Run 2 | Change |
+|---|---:|---:|---:|
+| Time to first token | 101.98 ms | 102.73 ms | +0.73% |
+| Total latency | 284.45 ms | 299.97 ms | +5.46% |
+
+The command exits 1 if any median rises by more than `--threshold` percent (default 10), 2 for incompatible or invalid inputs, and 0 otherwise. This is a noise check. Five samples cannot establish significance. The [first](reports/linux-cpu-1.json) and [second](reports/linux-cpu-2.json) compact exports retain requests, outputs and timings without local paths, credentials or process logs.
+
+To collect a pair, configure the two paths in Setup, run `uv run liol run configs/linux-cpu.yaml` twice and compare the resulting experiment JSON files. Match host hardware and background load yourself. The tool checks model hash, platform fields, sampling, request payloads, cases and trial coverage. Server binaries may differ so you can compare builds. The archived Linux pilot used the default checkpoint behavior of a local llama.cpp build with the [Qwen study patch](https://github.com/ycai06/qwen-serving-study), cache reuse disabled.
+
 ## Architecture
 
 ```mermaid
@@ -35,8 +52,7 @@ simultaneous LIOL workers. Ctrl-C and timeouts shut down owned processes and pre
 Requirements: Python 3.12+, [uv](https://docs.astral.sh/uv/), a compatible recent `llama-bench`
 and/or `llama-server`,
 and an existing GGUF. Verified on macOS arm64 with an M2 Pro (32 GiB) and llama.cpp b12182.
-Linux CPU support is designed into the POSIX implementation but has not been exercised on a
-Linux machine. Windows is unsupported. Metal requires an Apple GPU exposed to the process.
+Linux x86-64 CPU serving was exercised with Qwen2.5-0.5B-Instruct IQ4_XS. Windows is unsupported. Metal requires an Apple GPU exposed to the process.
 CMake is only needed if you choose to build llama.cpp yourself.
 
 ```sh
